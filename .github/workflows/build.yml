@@ -39,6 +39,7 @@ jobs:
             -destination 'platform=OS X,arch=x86_64' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            MACOSX_DEPLOYMENT_TARGET=12.0 \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee "$RUNNER_TEMP/build.log"
 
