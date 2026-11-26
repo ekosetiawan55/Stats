@@ -1,0 +1,80 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**/*.swift'
+      - 'Stats.xcodeproj/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths:
+      - '**/*.swift'
+      - 'Stats.xcodeproj/**'
+      - '.github/workflows/build.yml'
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-intel:
+    name: Build Intel (x86_64) app for macOS Ventura
+    runs-on: macos-latest
+
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Build Release (x86_64, unsigned)
+        run: |
+          xcodebuild -scheme Stats \
+            -configuration Release \
+            -destination 'platform=OS X,arch=x86_64' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Ad-hoc sign app bundle
+        run: |
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release/Stats.app"
+          test -d "$APP" || { echo "Stats.app not found"; exit 1; }
+          codesign --force --deep --sign - "$APP" || true
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/Stats-Intel.zip"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ runner.temp }}/build.log
+
+      - name: Upload Intel app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stats-Intel-macOS-Ventura
+          path: ${{ runner.temp }}/Stats-Intel.zip
+
+      - name: Test (Debug, unsigned, non-blocking)
+        continue-on-error: true
+        run: |
+          xcodebuild test \
+            -scheme Stats \
+            -destination 'platform=macOS' \
+            -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: ${{ runner.temp }}/test.log
