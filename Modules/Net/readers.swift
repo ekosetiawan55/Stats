@@ -701,10 +701,6 @@ internal class UsageReader: Reader<Network_Usage>, CWEventDelegate, CLLocationMa
         return arr.count == 4 && arr.filter{ $0 >= 0 && $0 < 256}.count == 4
     }
     
-    private func httpCheck() {
-        self.status = false
-    }
-    
     private func nextUsageReset(after date: Date) -> Date? {
         let cal = Calendar.current
         switch self.usageResetInterval {
