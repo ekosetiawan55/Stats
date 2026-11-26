@@ -34,6 +34,7 @@ jobs:
 
       - name: Build Release (x86_64, unsigned)
         run: |
+          set -o pipefail
           xcodebuild -scheme Stats \
             -configuration Release \
             -destination 'platform=OS X,arch=x86_64' \
@@ -47,7 +48,9 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/DerivedData/Build/Products/Release/Stats.app"
           test -d "$APP" || { echo "Stats.app not found"; exit 1; }
-          codesign --force --deep --sign - "$APP" || true
+          test -f "$APP/Contents/MacOS/Stats" || { echo "Stats binary missing"; find "$APP" -maxdepth 3 -print; exit 1; }
+          du -sh "$APP"
+          codesign --force --deep --sign - "$APP"
           ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/Stats-Intel.zip"
 
       - name: Upload build log on failure

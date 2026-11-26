@@ -107,7 +107,7 @@ public class Store {
     
     public func export(to url: URL) {
         guard let id = Bundle.main.bundleIdentifier,
-              var dictionary = self.defaults.persistentDomain(forName: id) else { return }
+              let dictionary = self.defaults.persistentDomain(forName: id) else { return }
         NSDictionary(dictionary: dictionary).write(to: url, atomically: true)
     }
     
@@ -115,6 +115,7 @@ public class Store {
         guard let id = Bundle.main.bundleIdentifier,
               let dict = NSDictionary(contentsOf: url) as? [String: Any] else { return }
         
+        let keysToPreserve: [String] = []
         var importedDict = dict
         
         for key in keysToPreserve {

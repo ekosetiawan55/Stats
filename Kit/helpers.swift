@@ -645,6 +645,13 @@ public func syncShell(_ args: String) -> String {
     return output
 }
 
+internal struct Version {
+    var major: Int = 0
+    var minor: Int = 0
+    var patch: Int = 0
+    var beta: Int? = nil
+}
+
 public func isNewestVersion(currentVersion: String, latestVersion: String) -> Bool {
     let currentNumber = currentVersion.replacingOccurrences(of: "v", with: "")
     let latestNumber = latestVersion.replacingOccurrences(of: "v", with: "")
@@ -722,7 +729,11 @@ public func isNewestVersion(currentVersion: String, latestVersion: String) -> Bo
             return true
         }
         
-        if latest.beta! > current.beta! && latest.patch >= current.patch && latest.minor >= current.minor && latest.major >= current.major {
+        let currentBeta = current.beta ?? 0
+        let latestBeta = latest.beta ?? 0
+        let isNewerBeta = latestBeta > currentBeta
+        let isNewerOrEqualRelease = latest.patch >= current.patch && latest.minor >= current.minor && latest.major >= current.major
+        if isNewerBeta && isNewerOrEqualRelease {
             return true
         }
     }
